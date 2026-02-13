@@ -1,0 +1,900 @@
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: linear-gradient(135deg, #0f766e 0%, #0d9488 50%, #14b8a6 100%);
+    color: #333;
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+}
+
+body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.5"/></pattern></defs><rect width="100" height="100" fill="url(%23grid)"/></svg>');
+    pointer-events: none;
+    z-index: -1;
+}
+
+.header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 4px;
+}
+.header-row h1 {
+    margin: 0;
+}
+.logout-link {
+    color: #2c3e50;
+    background: #e9ecef;
+    padding: 10px 18px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-size: 0.9em;
+    font-weight: 600;
+    transition: background 0.2s, transform 0.2s;
+    white-space: nowrap;
+    border: 1px solid #dee2e6;
+}
+.logout-link:hover {
+    background: #dee2e6;
+    transform: translateY(-1px);
+}
+
+h1 {
+    color: #ffffff;
+    margin: 0 0 10px 0;
+    font-size: 2.5em;
+    font-weight: 700;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    text-align: center;
+    background: linear-gradient(45deg, #ff6b6b, #ffd93d);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+p {
+    color: #ffffff;
+    margin-bottom: 25px;
+    text-align: center;
+    font-size: 1.1em;
+    opacity: 0.9;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+}
+
+.container {
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(10px);
+    padding: 40px;
+    border-radius: 20px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    width: 95%;
+    max-width: 1200px;
+    margin: 30px auto;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    position: relative;
+    overflow: hidden;
+}
+
+.container::before {
+    content: '🚑';
+    position: absolute;
+    top: -20px;
+    right: -20px;
+    font-size: 120px;
+    opacity: 0.1;
+    transform: rotate(15deg);
+    pointer-events: none;
+}
+
+label {
+    font-weight: bold;
+    margin-bottom: 8px;
+    color: #2c3e50;
+    font-size: 1.1em;
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 600;
+}
+
+input[type="text"],
+input[type="password"] {
+    width: 100%;
+    padding: 15px 20px;
+    margin-bottom: 20px;
+    border: 2px solid #e0e0e0;
+    border-radius: 12px;
+    font-size: 16px;
+    box-sizing: border-box;
+    transition: all 0.3s ease;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(5px);
+    font-family: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+input[type="text"]:focus,
+input[type="password"]:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 20px rgba(52, 152, 219, 0.3);
+    transform: translateY(-2px);
+}
+
+button {
+    background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+    color: white;
+    padding: 15px 30px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    width: auto;
+    min-width: 200px;
+    box-sizing: border-box;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    position: relative;
+    overflow: hidden;
+    margin: 10px;
+}
+
+button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+    transition: left 0.5s;
+}
+
+button:hover::before {
+    left: 100%;
+}
+
+button:hover {
+    background: linear-gradient(45deg, #ee5a24, #ff6b6b);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(238, 90, 36, 0.4);
+}
+
+button:active {
+    transform: translateY(-1px);
+}
+
+#results {
+    margin-top: 40px;
+    padding: 25px;
+    border: 2px solid #e8f4fd;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+    position: relative;
+    overflow: hidden;
+}
+
+#results::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #ff6b6b, #3498db, #2ecc71);
+}
+
+#resultOutput {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    background: rgba(255, 255, 255, 0.9);
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid #dee2e6;
+    font-size: 0.9em;
+    font-family: 'Courier New', monospace;
+    line-height: 1.6;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+#mapid {
+    height: 600px;
+    width: 100%;
+    margin-top: 40px;
+    border: 3px solid #ffffff;
+    border-radius: 20px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+    position: relative;
+    overflow: hidden;
+}
+
+#mapid::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(45deg, rgba(52, 152, 219, 0.1), rgba(46, 204, 113, 0.1));
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Custom marker icons for Leaflet */
+.custom-div-icon {
+    background-color: transparent !important;
+    border: none !important;
+}
+
+/* Location section styling */
+.location-section {
+    margin: 20px 0;
+    padding: 20px;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 15px;
+    border: 2px solid #e8f4fd;
+}
+
+.location-buttons {
+    display: flex;
+    gap: 10px;
+    margin: 15px 0;
+    flex-wrap: wrap;
+}
+
+.location-btn {
+    background: linear-gradient(45deg, #3498db, #2980b9);
+    color: white;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.location-btn:hover {
+    background: linear-gradient(45deg, #2980b9, #3498db);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(52, 152, 219, 0.3);
+}
+
+.clear-btn {
+    background: linear-gradient(45deg, #95a5a6, #7f8c8d);
+    color: white;
+    padding: 12px 20px;
+    border: none;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.clear-btn:hover {
+    background: linear-gradient(45deg, #7f8c8d, #95a5a6);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(149, 165, 166, 0.3);
+}
+
+.location-status {
+    background: linear-gradient(45deg, #2ecc71, #27ae60);
+    color: white;
+    padding: 10px 15px;
+    border-radius: 10px;
+    font-size: 0.9em;
+    font-weight: 600;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3);
+}
+
+.location-status span {
+    margin: 0 10px;
+}
+
+/* Enhanced marker styles */
+.leaflet-marker-icon.custom-div-icon div {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    border: 3px solid #ffffff;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+.leaflet-marker-icon.custom-div-icon div[style*="background-color: blue"] {
+    background: linear-gradient(45deg, #3498db, #2980b9) !important;
+}
+
+.leaflet-marker-icon.custom-div-icon div[style*="background-color: green"] {
+    background: linear-gradient(45deg, #2ecc71, #27ae60) !important;
+}
+
+.leaflet-marker-icon.custom-div-icon div[style*="background-color: orange"] {
+    background: linear-gradient(45deg, #f39c12, #e67e22) !important;
+}
+
+.leaflet-marker-icon.custom-div-icon div[style*="background-color: gray"] {
+    background: linear-gradient(45deg, #95a5a6, #7f8c8d) !important;
+}
+
+.leaflet-marker-icon.custom-div-icon div[style*="background-color: red"] {
+    background: linear-gradient(45deg, #e74c3c, #c0392b) !important;
+    animation: emergency-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes emergency-pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.2); }
+    100% { transform: scale(1); }
+}
+
+/* Live status indicator */
+#liveStatus {
+    background: linear-gradient(45deg, #2ecc71, #27ae60);
+    color: white;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 0.9em;
+    font-weight: 600;
+    text-align: center;
+    display: inline-block;
+    margin: 10px auto;
+    box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3);
+    animation: glow 2s ease-in-out infinite alternate;
+}
+
+@keyframes glow {
+    from { box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3); }
+    to { box-shadow: 0 4px 25px rgba(46, 204, 113, 0.6); }
+}
+
+/* Button container */
+.button-container {
+    display: flex;
+    gap: 15px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 20px 0;
+}
+
+/* Emergency indicator */
+.emergency-indicator {
+    background: linear-gradient(45deg, #e74c3c, #c0392b);
+    color: white;
+    padding: 10px 20px;
+    border-radius: 25px;
+    font-weight: bold;
+    text-align: center;
+    margin: 20px 0;
+    animation: emergency-pulse 1.5s ease-in-out infinite;
+    box-shadow: 0 5px 20px rgba(231, 76, 60, 0.4);
+}
+
+@keyframes emergency-pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+    100% { transform: scale(1); }
+}
+
+/* Navigation-style overlays */
+.nav-banner {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nav-pill {
+    display: flex;
+    flex-direction: column;
+    background: #0b7e41;
+    color: #fff;
+    border-radius: 16px;
+    padding: 10px 14px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+    min-width: 240px;
+}
+
+.nav-distance {
+    font-weight: 700;
+    font-size: 14px;
+    opacity: 0.95;
+}
+
+.nav-destination {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.nav-voice {
+    background: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.15);
+    cursor: pointer;
+}
+
+.bottom-sheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: #fff;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    box-shadow: 0 -8px 24px rgba(0,0,0,0.15);
+    padding: 16px;
+    z-index: 1000;
+}
+
+.sheet-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.sheet-title {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.sheet-close {
+    background: transparent;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+.sheet-content {
+    margin-top: 8px;
+}
+
+.sheet-eta {
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+.sheet-steps ol, .sheet-steps {
+    margin: 8px 0;
+}
+
+.sheet-steps li {
+    margin-bottom: 4px;
+}
+
+.sheet-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.btn-secondary {
+    background: #f1f3f4;
+    color: #1967d2;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 14px;
+    cursor: pointer;
+}
+
+/* ========== Dashboard (map-first) ========== */
+body.dashboard {
+    margin: 0;
+    padding: 0;
+    background: #1a1d21;
+    min-height: 100vh;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+body.dashboard::before { display: none; }
+
+.topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 56px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    z-index: 1000;
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.logo-icon { font-size: 1.75rem; }
+.topbar-title {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #111827;
+    margin: 0;
+    line-height: 1.2;
+}
+.topbar-sub {
+    font-size: 0.75rem;
+    color: #6b7280;
+    display: block;
+}
+.topbar-right { display: flex; align-items: center; gap: 16px; }
+.live-pill {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #059669;
+    background: #ecfdf5;
+    padding: 6px 12px;
+    border-radius: 20px;
+}
+.topbar-link {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #374151;
+    text-decoration: none;
+}
+.topbar-link:hover { color: #111827; }
+
+.map-area {
+    position: fixed;
+    top: 56px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+.map-area .map-view {
+    width: 100%;
+    height: 100%;
+    background: #e5e7eb;
+}
+.dashboard .leaflet-container {
+    font-family: inherit;
+}
+.dashboard .leaflet-control-zoom { border: none !important; }
+.dashboard .leaflet-control-zoom a {
+    width: 36px !important;
+    height: 36px !important;
+    line-height: 36px !important;
+    font-size: 18px !important;
+    background: #fff !important;
+    color: #374151 !important;
+    border-radius: 8px !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12) !important;
+}
+.dashboard .leaflet-control-zoom a:hover { background: #f9fafb !important; }
+
+.map-legend {
+    position: absolute;
+    bottom: 20px;
+    left: 20px;
+    z-index: 400;
+    background: #fff;
+    padding: 10px 14px;
+    border-radius: 10px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+    font-size: 0.75rem;
+    color: #374151;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+}
+.legend-dot.patient { background: #dc2626; }
+.legend-dot.hospital { background: #059669; }
+.legend-dot.route { background: #dc2626; width: 14px; height: 4px; border-radius: 2px; }
+
+.search-card {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    width: 320px;
+    max-width: calc(100% - 32px);
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    padding: 18px;
+    z-index: 500;
+    border: 1px solid rgba(0,0,0,0.06);
+}
+.search-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #374151;
+    display: block;
+    margin-bottom: 8px;
+}
+.search-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.search-input {
+    flex: 1;
+    padding: 10px 14px;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    font-size: 0.9375rem;
+    outline: none;
+}
+.search-input:focus { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37,99,235,0.2); }
+.btn-icon {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    background: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.btn-icon:hover { background: #f9fafb; border-color: #d1d5db; }
+.btn-icon .icon-location { color: #374151; }
+.search-actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; }
+.btn-primary {
+    flex: 1;
+    padding: 10px 16px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #fff;
+    background: #2563eb;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+}
+.btn-primary:hover { background: #1d4ed8; }
+.btn-ghost {
+    padding: 8px 14px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: #6b7280;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.btn-ghost:hover { color: #111827; background: #f3f4f6; }
+.btn-block { width: 100%; margin-top: 8px; }
+.location-status {
+    font-size: 0.75rem;
+    color: #6b7280;
+    margin-top: 6px;
+}
+
+.side-panel {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 360px;
+    max-width: calc(100% - 32px);
+    max-height: calc(100% - 32px);
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.08);
+    padding: 18px;
+    z-index: 500;
+    overflow-y: auto;
+    border: 1px solid rgba(0,0,0,0.06);
+}
+.panel-title {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: #111827;
+    margin: 0 0 12px 0;
+}
+.panel-empty {
+    font-size: 0.875rem;
+    color: #6b7280;
+    line-height: 1.5;
+}
+.panel-empty strong { color: #374151; }
+
+.filter-bar {
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #f3f4f6;
+}
+.filter-input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    margin-bottom: 10px;
+    box-sizing: border-box;
+}
+.filter-input:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.12);
+}
+.filter-input::placeholder { color: #9ca3af; }
+.filter-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+    margin-bottom: 8px;
+}
+.filter-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8125rem;
+    color: #374151;
+    cursor: pointer;
+    user-select: none;
+}
+.filter-check input { width: 16px; height: 16px; cursor: pointer; accent-color: #2563eb; }
+.filter-result-count {
+    font-size: 0.75rem;
+    color: #6b7280;
+    margin: 0;
+}
+.panel-empty-filter {
+    font-size: 0.875rem;
+    color: #6b7280;
+    margin: 12px 0 0 0;
+    padding: 12px;
+    background: #f9fafb;
+    border-radius: 8px;
+}
+
+.hospital-list { display: flex; flex-direction: column; gap: 10px; }
+.hospital-card {
+    border: 1px solid #e5e7eb;
+    border-radius: 10px;
+    padding: 14px;
+    background: #fff;
+    transition: border-color 0.15s, box-shadow 0.15s;
+}
+.hospital-card:hover { border-color: #d1d5db; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+.hospital-card-main { margin-bottom: 12px; }
+.hospital-name { display: block; font-size: 0.9375rem; font-weight: 600; color: #111827; margin-bottom: 6px; line-height: 1.3; }
+.hospital-dist { font-size: 0.8125rem; color: #6b7280; margin-right: 8px; }
+.badge {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+.badge.open { background: #d1fae5; color: #065f46; }
+.badge.closed { background: #fee2e2; color: #991b1b; }
+.badge.emergency { background: #fef3c7; color: #92400e; }
+.btn-directions {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #2563eb;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+}
+.btn-directions:hover { background: #dbeafe; border-color: #93c5fd; }
+
+.route-summary {
+    padding: 12px 0;
+    border-bottom: 1px solid #e5e7eb;
+    margin-bottom: 12px;
+}
+.route-dest { font-size: 1rem; font-weight: 700; color: #111827; margin-bottom: 4px; }
+.route-meta { font-size: 0.875rem; color: #6b7280; margin-bottom: 6px; }
+.route-sep { margin: 0 6px; opacity: 0.6; }
+.route-live {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #059669;
+    background: #ecfdf5;
+    padding: 4px 10px;
+    border-radius: 6px;
+    display: inline-block;
+}
+
+.dashboard .nav-banner { top: 72px; }
+.dashboard .nav-pill {
+    background: #1e293b;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 12px;
+    min-width: 200px;
+}
+.dashboard .nav-distance { font-size: 0.8125rem; opacity: 0.9; }
+.dashboard .nav-destination { font-size: 1rem; font-weight: 600; }
+
+/* Map markers (dashboard) */
+.marker-patient {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    background: #dc2626;
+    border: 3px solid #fff;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+}
+.marker-hospital {
+    width: 20px; height: 20px;
+    border-radius: 50%;
+    background: #059669;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+.marker-hospital.small { width: 12px; height: 12px; border-width: 1px; }
+.marker-ambulance {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+}
+.marker-ambulance.blue { background: #2563eb; }
+.marker-ambulance.orange { background: #ea580c; }
+.marker-ambulance.gray { background: #6b7280; }
+
+/* Responsive design */
+@media (max-width: 768px) {
+    .container {
+        width: 98%;
+        padding: 20px;
+        margin: 15px auto;
+    }
+    
+    h1 {
+        font-size: 2em;
+    }
+    
+    .button-container {
+        flex-direction: column;
+        align-items: center;
+    }
+    
+    button {
+        width: 100%;
+        max-width: 300px;
+    }
+    
+    #mapid {
+        height: 400px;
+    }
+
+    .dashboard .search-card { width: calc(100% - 32px); }
+    .dashboard .side-panel {
+        left: 16px;
+        right: 16px;
+        width: auto;
+        max-height: 45vh;
+    }
+    .dashboard .topbar-title { font-size: 1rem; }
+    .dashboard .topbar-sub { display: none; }
+}

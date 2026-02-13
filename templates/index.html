@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Ambulance Routing</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="dashboard">
+    <!-- Top bar -->
+    <header class="topbar">
+        <div class="topbar-left">
+            <span class="logo-icon">🚑</span>
+            <div>
+                <h1 class="topbar-title">Smart Ambulance Routing</h1>
+                <span class="topbar-sub">Tamil Nadu Emergency Response</span>
+            </div>
+        </div>
+        <div class="topbar-right">
+            <span id="liveStatus" class="live-pill">Live: connecting…</span>
+            <a href="{{ url_for('logout') }}" class="topbar-link">Sign out</a>
+        </div>
+    </header>
+
+    <!-- Map (full area) -->
+    <main class="map-area">
+        <div id="mapid" class="map-view"></div>
+
+        <!-- Search card overlay -->
+        <div class="search-card">
+            <label class="search-label">Patient or incident location</label>
+            <div class="search-row">
+                <input type="text" id="patientLocation" class="search-input" placeholder="Address or place name" aria-label="Patient location">
+                <button type="button" onclick="getMyLocation()" class="btn-icon" title="Use my location" aria-label="Use my location">
+                    <svg class="icon-location" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+                </button>
+            </div>
+            <div id="locationStatus" class="location-status" style="display:none;">
+                <span id="locationText">Location: --</span>
+                <span id="locationAccuracy">Accuracy: --</span>
+            </div>
+            <div class="search-actions">
+                <button type="button" onclick="clearLocation()" class="btn-ghost">Clear</button>
+                <button type="button" onclick="showNearbyHospitals()" class="btn-primary">Find nearby hospitals</button>
+            </div>
+        </div>
+
+        <!-- Map legend -->
+        <div class="map-legend">
+            <span class="legend-item"><span class="legend-dot patient"></span> Patient</span>
+            <span class="legend-item"><span class="legend-dot hospital"></span> Hospital</span>
+            <span class="legend-item"><span class="legend-dot route"></span> Route</span>
+        </div>
+
+        <!-- Right panel: filters + hospitals list + active route -->
+        <aside class="side-panel" id="sidePanel">
+            <div class="panel-section" id="hospitalsSection" style="display:none;">
+                <h2 class="panel-title">Nearby hospitals</h2>
+                <div class="filter-bar">
+                    <input type="text" id="filterHospitalName" class="filter-input" placeholder="Search by hospital name" aria-label="Filter by hospital name">
+                    <div class="filter-toggles">
+                        <label class="filter-check"><input type="checkbox" id="filterOpenNow" aria-label="Open now only"> Open now</label>
+                        <label class="filter-check"><input type="checkbox" id="filterEmergency" aria-label="Emergency department only"> Emergency</label>
+                    </div>
+                    <p class="filter-result-count" id="filterResultCount"></p>
+                </div>
+                <div id="hospitalList" class="hospital-list"></div>
+                <p class="panel-empty-filter" id="noResultsMessage" style="display:none;">No hospitals match your filters.</p>
+            </div>
+            <div class="panel-section" id="routeSection" style="display:none;">
+                <h2 class="panel-title">Route</h2>
+                <div class="route-summary">
+                    <div class="route-dest" id="routeDest">--</div>
+                    <div class="route-meta">
+                        <span id="routeDistance">-- km</span>
+                        <span class="route-sep">•</span>
+                        <span id="routeEta">-- min</span>
+                    </div>
+                    <div class="route-live">Live tracking active</div>
+                </div>
+                <button type="button" onclick="clearRoute()" class="btn-ghost btn-block">Clear route</button>
+            </div>
+            <div class="panel-empty" id="panelEmpty">
+                <p>Enter a patient location and tap <strong>Find nearby hospitals</strong>. Then choose <strong>Get directions</strong> for a hospital.</p>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Compact nav banner when route is active -->
+    <div id="navBanner" class="nav-banner" style="display:none;">
+        <div class="nav-pill">
+            <span class="nav-distance" id="navDistance">--</span>
+            <span class="nav-destination" id="navDestination">Destination</span>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous"></script>
+    <script>
+        let mymap = null;
+        let liveLayer = null;
+        let routeLayer = null;
+        let socket = null;
+        let lastPatientLocation = null;
+        let lastTargetHospitalId = null;
+        let lastHospitalList = [];
+        let routeActive = false;
+        let currentLocation = null;
+        let locationMarker = null;
+
+        function initMap() {
+            if (mymap !== null) return;
+            mymap = L.map('mapid', { zoomControl: true }).setView([11.1271, 78.6569], 7);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/">CARTO</a>',
+                subdomains: 'abcd',
+                maxZoom: 20
+            }).addTo(mymap);
+            liveLayer = L.layerGroup().addTo(mymap);
+            routeLayer = L.layerGroup().addTo(mymap);
+        }
+
+        function getMyLocation() {
+            var statusDiv = document.getElementById('locationStatus');
+            var locationText = document.getElementById('locationText');
+            var locationAccuracy = document.getElementById('locationAccuracy');
+            statusDiv.style.display = 'block';
+            locationText.textContent = 'Getting location…';
+            locationAccuracy.textContent = '';
+            if (!navigator.geolocation) {
+                locationText.textContent = 'Geolocation not supported';
+                return;
+            }
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    var lat = pos.coords.latitude;
+                    var lon = pos.coords.longitude;
+                    currentLocation = { latitude: lat, longitude: lon };
+                    lastPatientLocation = currentLocation;
+                    locationText.textContent = 'Location: ' + lat.toFixed(5) + ', ' + lon.toFixed(5);
+                    locationAccuracy.textContent = '±' + Math.round(pos.coords.accuracy) + ' m';
+                    reverseGeocode(lat, lon);
+                    updateLocationMarker(lat, lon);
+                    if (mymap) mymap.setView([lat, lon], 15);
+                },
+                function(err) {
+                    locationText.textContent = err.code === 1 ? 'Permission denied' : 'Could not get location';
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+            );
+        }
+
+        async function reverseGeocode(lat, lon) {
+            try {
+                var url = 'https://nominatim.openstreetmap.org/reverse?format=json&lat=' + lat + '&lon=' + lon + '&zoom=18&addressdetails=1';
+                var r = await fetch(url, { headers: { 'User-Agent': 'AmbulanceRouting/1.0' } });
+                var d = await r.json();
+                if (d && d.display_name) document.getElementById('patientLocation').value = d.display_name;
+            } catch (e) {}
+        }
+
+        function updateLocationMarker(lat, lon) {
+            if (locationMarker) locationMarker.remove();
+            if (mymap) {
+                locationMarker = L.marker([lat, lon], {
+                    icon: L.divIcon({
+                        className: 'custom-div-icon',
+                        html: '<div class="marker-patient"></div>',
+                        iconSize: [24, 24]
+                    })
+                }).addTo(mymap);
+                locationMarker.bindPopup('Patient location').openPopup();
+            }
+        }
+
+        function clearLocation() {
+            currentLocation = null;
+            lastPatientLocation = null;
+            document.getElementById('patientLocation').value = '';
+            document.getElementById('locationStatus').style.display = 'none';
+            if (locationMarker) { locationMarker.remove(); locationMarker = null; }
+        }
+
+        function getFilteredHospitals() {
+            var nameQ = (document.getElementById('filterHospitalName') && document.getElementById('filterHospitalName').value) ? document.getElementById('filterHospitalName').value.trim().toLowerCase() : '';
+            var openOnly = document.getElementById('filterOpenNow') && document.getElementById('filterOpenNow').checked;
+            var emergencyOnly = document.getElementById('filterEmergency') && document.getElementById('filterEmergency').checked;
+            return lastHospitalList.filter(function(h) {
+                var name = (h.name || h.id || '').toLowerCase();
+                if (nameQ && name.indexOf(nameQ) === -1) return false;
+                if (openOnly && h.open_now !== true) return false;
+                if (emergencyOnly && !h.has_emergency) return false;
+                return true;
+            });
+        }
+
+        function applyFilters() {
+            var filtered = getFilteredHospitals();
+            var countEl = document.getElementById('filterResultCount');
+            var noResults = document.getElementById('noResultsMessage');
+            if (countEl) countEl.textContent = filtered.length + ' of ' + lastHospitalList.length + ' hospitals';
+            if (noResults) noResults.style.display = filtered.length ? 'none' : 'block';
+            renderHospitalCards(filtered);
+            updateHospitalMarkersOnMap(filtered);
+        }
+
+        function updateHospitalMarkersOnMap(list) {
+            if (!routeLayer || !lastPatientLocation) return;
+            if (routeActive) return;
+            routeLayer.clearLayers();
+            L.marker([lastPatientLocation.latitude, lastPatientLocation.longitude], {
+                icon: L.divIcon({ className: 'custom-div-icon', html: '<div class="marker-patient"></div>', iconSize: [24, 24] })
+            }).addTo(routeLayer).bindPopup('Patient');
+            list.forEach(function(h) {
+                if (h.location && typeof h.location.latitude === 'number') {
+                    L.marker([h.location.latitude, h.location.longitude], {
+                        icon: L.divIcon({ className: 'custom-div-icon', html: '<div class="marker-hospital"></div>', iconSize: [20, 20] })
+                    }).addTo(routeLayer).bindPopup((h.name || h.id) + (h.distance_km != null ? ' • ' + h.distance_km.toFixed(1) + ' km' : ''));
+                }
+            });
+        }
+
+        function renderHospitalCards(list) {
+            var container = document.getElementById('hospitalList');
+            if (!container) return;
+            container.innerHTML = '';
+            list.forEach(function(h) {
+                var name = h.name || h.id || 'Hospital';
+                var dist = (h.distance_km != null) ? h.distance_km.toFixed(1) + ' km' : '--';
+                var openNow = (h.open_now === true) ? '<span class="badge open">Open now</span>' : (h.open_now === false ? '<span class="badge closed">Closed</span>' : '');
+                var emergency = (h.has_emergency === true) ? '<span class="badge emergency">Emergency</span>' : '';
+                var card = document.createElement('div');
+                card.className = 'hospital-card';
+                card.innerHTML = '<div class="hospital-card-main"><strong class="hospital-name">' + escapeHtml(name) + '</strong><span class="hospital-dist">' + escapeHtml(dist) + '</span> ' + openNow + ' ' + emergency + '</div><button type="button" class="btn-directions" data-hospital-id="' + escapeHtml(String(h.id)) + '">Get directions</button>';
+                container.appendChild(card);
+                card.querySelector('.btn-directions').onclick = function() { getDirections(this.getAttribute('data-hospital-id')); };
+            });
+        }
+
+        function escapeHtml(s) {
+            if (!s) return '';
+            var div = document.createElement('div');
+            div.textContent = s;
+            return div.innerHTML;
+        }
+
+        function showPanel(section) {
+            document.getElementById('panelEmpty').style.display = section === 'empty' ? 'block' : 'none';
+            document.getElementById('hospitalsSection').style.display = section === 'hospitals' || section === 'both' ? 'block' : 'none';
+            document.getElementById('routeSection').style.display = section === 'route' || section === 'both' ? 'block' : 'none';
+        }
+
+        async function showNearbyHospitals() {
+            var patientLocation = document.getElementById('patientLocation').value.trim();
+            var patient_location = null;
+            if (!patientLocation && currentLocation) {
+                patient_location = currentLocation;
+                patientLocation = 'Current location';
+            } else if (!patientLocation) {
+                alert('Enter a patient location or use your current location.');
+                return;
+            }
+            if (!patient_location) {
+                var opts = { headers: { 'User-Agent': 'AmbulanceRouting/1.0' } };
+                var queries = [
+                    patientLocation,
+                    patientLocation + ', Tamil Nadu, India',
+                    patientLocation + ', India'
+                ];
+                var data = null;
+                for (var i = 0; i < queries.length; i++) {
+                    try {
+                        var url = 'https://nominatim.openstreetmap.org/search?format=json&q=' + encodeURIComponent(queries[i]) + '&limit=5';
+                        var r = await fetch(url, opts);
+                        var json = await r.json();
+                        if (json && json[0]) {
+                            data = json;
+                            break;
+                        }
+                    } catch (e) {}
+                }
+                if (data && data[0]) {
+                    patient_location = { latitude: parseFloat(data[0].lat), longitude: parseFloat(data[0].lon) };
+                } else {
+                    alert('Location not found. Try:\n• A full address or landmark (e.g. "Chennai Central", "Coimbatore")\n• Or use the 📍 button to use your current location.');
+                    return;
+                }
+            }
+            lastPatientLocation = patient_location;
+            try {
+                var res = await fetch('/nearest_hospitals_live', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ patient_location: patient_location, limit: 8 })
+                });
+                var nearData = await res.json();
+                var list = Array.isArray(nearData.hospitals) ? nearData.hospitals : [];
+                lastHospitalList = list;
+                showPanel(list.length ? 'hospitals' : 'empty');
+                if (mymap === null) initMap();
+                applyFilters();
+                var bounds = [[patient_location.latitude, patient_location.longitude]];
+                list.forEach(function(h){ if (h.location) bounds.push([h.location.latitude, h.location.longitude]); });
+                if (bounds.length) mymap.fitBounds(bounds, { padding: [40, 40] });
+            } catch (e) {
+                alert('Error fetching hospitals.');
+            }
+        }
+
+        async function getDirections(hospitalId) {
+            if (!lastPatientLocation) return;
+            lastTargetHospitalId = hospitalId;
+            try {
+                var res = await fetch('/priority_route', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ patient_location: lastPatientLocation, hospital_id: hospitalId })
+                });
+                var priData = await res.json();
+                if (priData.error) { alert(priData.error); return; }
+                drawPriorityRoute(priData);
+                routeActive = true;
+                showPanel('both');
+                document.getElementById('routeDest').textContent = (priData.hospital && priData.hospital.name) || 'Hospital';
+                document.getElementById('routeDistance').textContent = (priData.distance_km != null ? priData.distance_km : '--') + ' km';
+                document.getElementById('routeEta').textContent = (priData.eta_minutes != null ? priData.eta_minutes : '--') + ' min';
+                document.getElementById('navBanner').style.display = 'flex';
+                document.getElementById('navDistance').textContent = (priData.eta_minutes != null ? priData.eta_minutes + ' min' : '--');
+                document.getElementById('navDestination').textContent = (priData.hospital && priData.hospital.name) || 'Destination';
+            } catch (e) {
+                alert('Could not load route.');
+            }
+        }
+
+        function drawPriorityRoute(priData) {
+            if (!priData) return;
+            if (routeLayer) routeLayer.clearLayers();
+            L.marker([lastPatientLocation.latitude, lastPatientLocation.longitude], {
+                icon: L.divIcon({ className: 'custom-div-icon', html: '<div class="marker-patient"></div>', iconSize: [24, 24] })
+            }).addTo(routeLayer).bindPopup('Patient');
+            if (Array.isArray(priData.path) && priData.path.length > 1) {
+                L.polyline(priData.path, { color: '#dc2626', weight: 5, opacity: 0.9 }).addTo(routeLayer);
+                mymap.fitBounds(priData.path, { padding: [50, 50] });
+            }
+            var dest = (priData.hospital && priData.hospital.name) || 'Hospital';
+            document.getElementById('routeDest').textContent = dest;
+            document.getElementById('routeDistance').textContent = (priData.distance_km != null ? priData.distance_km : '--') + ' km';
+            document.getElementById('routeEta').textContent = (priData.eta_minutes != null ? priData.eta_minutes : '--') + ' min';
+        }
+
+        function clearRoute() {
+            if (routeLayer) routeLayer.clearLayers();
+            routeActive = false;
+            lastTargetHospitalId = null;
+            document.getElementById('routeSection').style.display = 'none';
+            document.getElementById('navBanner').style.display = 'none';
+            if (lastHospitalList.length) {
+                showPanel('hospitals');
+                applyFilters();
+            } else {
+                showPanel('empty');
+            }
+        }
+
+        function renderLiveData(data) {
+            try {
+                if (mymap === null) initMap();
+                if (!liveLayer) return;
+                liveLayer.clearLayers();
+                var hospitals = Array.isArray(data && data.hospitals) ? data.hospitals : [];
+                var ambulances = Array.isArray(data && data.ambulances) ? data.ambulances : [];
+                hospitals.forEach(function(h) {
+                    var loc = h && h.location;
+                    if (loc && typeof loc.latitude === 'number') {
+                        L.marker([loc.latitude, loc.longitude], {
+                            icon: L.divIcon({ className: 'custom-div-icon', html: '<div class="marker-hospital small"></div>', iconSize: [12, 12] })
+                        }).addTo(liveLayer).bindPopup(h.name || h.id);
+                    }
+                });
+                ambulances.forEach(function(a) {
+                    var loc = a && a.location;
+                    if (!loc || typeof loc.latitude !== 'number') return;
+                    var status = (a.status || '').toLowerCase();
+                    var cls = status === 'available' ? 'blue' : (status === 'busy' ? 'orange' : 'gray');
+                    L.marker([loc.latitude, loc.longitude], {
+                        icon: L.divIcon({ className: 'custom-div-icon', html: '<div class="marker-ambulance ' + cls + '"></div>', iconSize: [14, 14] })
+                    }).addTo(liveLayer).bindPopup('Ambulance: ' + (a.status || '--'));
+                });
+                var meta = document.getElementById('liveStatus');
+                if (meta && data && data.timestamp) meta.textContent = 'Live • ' + new Date(data.timestamp).toLocaleTimeString();
+            } catch (e) {}
+        }
+
+        function connectSocket() {
+            try {
+                socket = io();
+                socket.on('connect', function() { var m = document.getElementById('liveStatus'); if (m) m.textContent = 'Live'; });
+                socket.on('disconnect', function() { var m = document.getElementById('liveStatus'); if (m) m.textContent = 'Live: disconnected'; });
+                socket.on('initial_data', renderLiveData);
+                socket.on('data_update', renderLiveData);
+                socket.on('traffic_update', function(p) {
+                    if (routeActive && lastPatientLocation && lastTargetHospitalId) {
+                        fetch('/priority_route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ patient_location: lastPatientLocation, hospital_id: lastTargetHospitalId }) })
+                            .then(function(r) { return r.json(); }).then(drawPriorityRoute).catch(function() {});
+                    }
+                });
+            } catch (e) {}
+        }
+
+        window.onload = function() {
+            initMap();
+            connectSocket();
+            fetch('/get_live_data').then(function(r) { return r.json(); }).then(renderLiveData).catch(function() {});
+            var filterName = document.getElementById('filterHospitalName');
+            var filterOpen = document.getElementById('filterOpenNow');
+            var filterEmerg = document.getElementById('filterEmergency');
+            if (filterName) filterName.addEventListener('input', function() { if (lastHospitalList.length) applyFilters(); });
+            if (filterOpen) filterOpen.addEventListener('change', function() { if (lastHospitalList.length) applyFilters(); });
+            if (filterEmerg) filterEmerg.addEventListener('change', function() { if (lastHospitalList.length) applyFilters(); });
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+[
+    {
+        "id": "A001",
+        "location": {"latitude": 13.0827, "longitude": 80.2707},
+        "status": "available"
+    },
+    {
+        "id": "A002",
+        "location": {"latitude": 11.0168, "longitude": 76.9558},
+        "status": "available"
+    },
+    {
+        "id": "A003",
+        "location": {"latitude": 9.9252, "longitude": 78.1198},
+        "status": "available"
+    }
+]
